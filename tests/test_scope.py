@@ -1,13 +1,54 @@
-def test_one(mqtt_client):
-    print("执行测试一")
-    assert mqtt_client.is_connected()
+class TestDevice:
+
+    def test_01(self, func_data, class_data, module_data, session_data):
+        print("执行设备测试1")
+
+        assert func_data["name"] == "function"
+
+    def test_02(self, func_data, class_data, module_data, session_data):
+        print("执行设备测试2")
+
+        assert class_data["name"] == "class"
+
+    def test_03(self, func_data, class_data, module_data, session_data):
+        print("执行设备测试3")
+
+        assert module_data["name"] == "module"
 
 
-def test_two(mqtt_client):
-    print("执行测试二")
-    assert mqtt_client.is_connected()
+class TestMqtt:
+
+    def test_01(self, func_data, class_data, module_data, session_data):
+        print("执行MQTT测试1")
+
+        assert session_data["name"] == "session"
+
+    def test_02(self, func_data, class_data, module_data, session_data):
+        print("执行MQTT测试2")
+
+        assert session_data["name"] == "session"
+
+    def test_03(self, func_data, class_data, module_data, session_data):
+        print("执行MQTT测试3")
+
+        assert session_data["name"] == "session"
 
 
-def test_three(mqtt_client):
-    print("执行测试三")
-    assert mqtt_client.is_connected()
+class TestLifecycle:
+    # 测试方法前执行
+    @classmethod
+    def setup_method(self):
+        print("\n测试方法开始")
+
+    # 测试方法之后执行
+    @classmethod
+    def teardown_method(self):
+        print("\n测试方法结束")
+
+    def test_01(self):
+        print("执行测试一")
+        assert True
+
+    def test_02(self):
+        print("执行测试二")
+        assert True

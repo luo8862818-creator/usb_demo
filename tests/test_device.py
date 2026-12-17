@@ -1,6 +1,8 @@
+import json
+
 import pytest
 
-from src.device import check_rssi, check_battery
+from utils.device import check_rssi, check_battery, filter_devices
 
 
 class TestDevice:
@@ -47,3 +49,66 @@ class TestDevice:
         result = check_battery(battery)
 
         assert result == expected
+
+
+
+
+TARGET_MAC = [
+    "C4D104000086",
+    "C4D104000087"
+]
+
+
+@pytest.fixture
+def mqtt_payload():
+
+    data = {
+        "usbmac": "4851FFFFFF01",
+        "device": [
+            {
+                "mac": "c4:d1:04:00:00:86",
+                "rssi": "-65",
+                "blename": "SM02"
+            },
+            {
+                "mac": "c4:d1:04:00:00:87",
+                "rssi": "-70",
+                "blename": "SM02"
+            },
+            {
+                "mac": "c4:d1:04:00:00:88",
+                "rssi": "-75",
+                "blename": "SM02"
+            }
+        ]
+    }
+
+    return json.dumps(data)
+
+
+class TestBroadcast:
+
+    def test_filter_mac(self, mqtt_payload):
+
+        result = filter_devices(
+            mqtt_payload,
+            TARGET_MAC
+        )
+
+        print(f"匹配设备数量：{len(result)}")
+
+        for device in result:
+            print(f"设备 MAC：{device['mac']}")
+
+        assert len(result) == 2
+
+    def test_filter_no_mac(self, mqtt_payload):
+        result = filter_devices(
+            mqtt_payload,
+            ["AAAAAAAAAAAA"]
+        )
+
+        assert len(result) == 0
+
+
+
