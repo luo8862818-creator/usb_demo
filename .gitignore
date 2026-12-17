@@ -1,0 +1,11 @@
+# 本地配置
+config/config.ini
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# pytest 缓存
+.pytest_cache/
+
+.idea
