@@ -32,6 +32,8 @@ def wait_message(messages, timeout=30):
 
         message = messages.get(timeout=timeout)
 
+
+
         return message
 
     except queue.Empty:

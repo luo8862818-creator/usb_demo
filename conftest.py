@@ -118,4 +118,6 @@ def mqtt_messages(mqtt_client):
 
     userdata = mqtt_client.user_data_get()
 
+    print(f'打印userdata数据：{userdata["messages"]}')
+
     return userdata["messages"]
