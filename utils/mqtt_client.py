@@ -1,3 +1,4 @@
+import json
 import queue
 import threading
 import time
@@ -162,3 +163,43 @@ def get_topic_queue(client, topic):
         messages[topic] = queue.Queue()
 
     return messages[topic]
+
+
+
+def publish_message(client, topic, payload):
+
+
+    logger.info(f"准备下发 MQTT 指令：{topic}")
+
+    # 1. 将字典转换成 JSON 字符串
+    message = json.dumps(
+        payload,
+        ensure_ascii=False
+    )
+
+    logger.debug(f"下发 Payload：{message}")
+
+    # 2. 发送 MQTT 消息
+    result = client.publish(
+        topic,
+        message,
+        qos=0
+    )
+
+    # 3. 检查是否成功提交
+    if result.rc != mqtt.MQTT_ERR_SUCCESS:
+
+        logger.error("MQTT 指令发送失败")
+
+        raise RuntimeError("MQTT 指令发送失败")
+
+    # 4. 等待客户端完成发送
+    result.wait_for_publish(timeout=5)
+
+    if not result.is_published():
+
+        raise TimeoutError("MQTT 消息发送超时")
+
+    logger.info("MQTT 指令发送完成")
+
+    return True

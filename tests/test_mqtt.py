@@ -2,6 +2,7 @@ import json
 import queue
 
 import time
+import uuid
 from datetime import datetime
 
 import pytest
@@ -9,7 +10,7 @@ import pytest
 from config_loader import load_yaml
 from utils.device import filter_devices
 from utils.logger import logger
-from utils.mqtt_client import subscribe_and_wait, get_topic_queue
+from utils.mqtt_client import subscribe_and_wait, get_topic_queue, publish_message
 from utils.mqtt_listener import wait_message, clear_queue
 
 SCENARIOS = load_yaml("devices.yaml")["mqtt_scenarios"]
@@ -517,3 +518,116 @@ class TestMqttScenarios:
         assert result is True
 
         logger.info(f"订阅验证完成：{topic}")
+
+
+class TestGatewayCommand:
+
+    CONFIG = load_yaml("devices.yaml")["reboot"]
+
+    @pytest.mark.parametrize(
+        "action",
+        CONFIG["actions"],
+        ids=CONFIG["actions"]
+    )
+    def test_gateway_command(self, mqtt_client, action):
+
+        # 1. 获取配置
+        usbmac = self.CONFIG["usbmac"]
+
+        downlink_topic = self.CONFIG["downlink_topic"]
+
+        response_topic = self.CONFIG["response_topic"]
+
+        timeout = self.CONFIG["timeout"]
+
+        # 2. 生成唯一 taskId
+        task_id = str(uuid.uuid4())
+
+        logger.info("=" * 50)
+
+        logger.info(f"开始测试指令：{action}")
+
+        logger.info(f"网关 MAC：{usbmac}")
+
+        logger.info(f"taskId：{task_id}")
+
+        # 3. 获取响应消息队列
+        messages = get_topic_queue(
+            mqtt_client,
+            response_topic
+        )
+
+        # 4. 清理历史消息
+        clear_queue(messages)
+
+        # 5. 先订阅响应主题
+        subscribe_and_wait(
+            mqtt_client,
+            response_topic,
+            timeout=10
+        )
+
+        # 6. 组装下发指令
+        payload = {
+            "taskId": task_id,
+            "usbmac": usbmac,
+            "action": action
+        }
+
+        # 7. 下发指令
+        publish_message(
+            mqtt_client,
+            downlink_topic,
+            payload
+        )
+
+        # 8. 等待网关响应
+        deadline = time.monotonic() + timeout
+
+        response = None
+
+        while time.monotonic() < deadline:
+
+            remaining = deadline - time.monotonic()
+
+            message = wait_message(
+                messages,
+                timeout=remaining
+            )
+
+            if message is None:
+                break
+
+            # 9. 解析响应 JSON
+            data = json.loads(message["payload"])
+
+            logger.debug(f"收到网关响应：{data}")
+
+            # 10. 匹配 taskId
+            if data.get("taskId") != task_id:
+
+                logger.warning(
+                    f"忽略其他任务响应：{data.get('taskId')}"
+                )
+
+                continue
+
+            response = data
+
+            break
+
+        # 11. 判断是否收到响应
+        assert response is not None, (
+            f"网关没有返回指令响应：{action}"
+        )
+
+        # 12. 校验响应内容
+        assert response["usbmac"].upper() == usbmac.upper()
+
+        assert response["action"] == action
+
+        assert "result" in response
+
+        logger.info(f"指令响应成功匹配：{action}")
+
+        logger.info(f"网关返回 result：{response['result']}")

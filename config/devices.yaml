@@ -22,3 +22,18 @@ mqtt_scenarios:
   - id: ota
     topic: "VS/UPLINK/GE/OTA/RSP/4851FFFFFF01"
     timeout: 10
+
+#网关重启
+reboot:
+  usbmac: "4851FFFFFF01"
+
+  downlink_topic: "VS/DOWNLINK/GE/REBOOT/4851FFFFFF01"
+
+  response_topic: "VS/UPLINK/GE/REBOOT/RSP/4851FFFFFF01"
+
+  timeout: 15
+
+  actions:
+#    - reboot
+#    - reset_wifi
+    - reset_all
