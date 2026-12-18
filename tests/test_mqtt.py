@@ -1,3 +1,4 @@
+import json
 import queue
 
 import time
@@ -5,6 +6,7 @@ import time
 import pytest
 
 from utils.device import filter_devices
+from utils.mqtt_listener import wait_message, clear_queue
 
 
 class TestMqtt:
@@ -28,8 +30,6 @@ class TestMqtt:
         print(f"当前测试端口：{mqtt_port}")
 
         assert mqtt_port > 0
-
-
 
 
 class TestBroadcast:
@@ -131,3 +131,111 @@ class TestBroadcast:
 
             # 取消本次订阅
             mqtt_client.unsubscribe(topic)
+
+
+class TestMqttQueue:
+
+    def test_receive_message(self, mqtt_client, mqtt_messages):
+
+        topic = "VS/UPLINK/GE/BROADCAST/4851FFFFFF01"
+
+        # 1. 订阅主题
+        result, mid = mqtt_client.subscribe(topic)
+
+        assert result == 0, "MQTT 订阅失败"
+
+        print(f"\n开始监听：{topic}")
+
+        # 2. 等待 MQTT 消息
+        try:
+
+            message = mqtt_messages.get(timeout=30)
+
+        except queue.Empty:
+
+            assert False, "30秒内没有收到 MQTT 消息"
+
+        # 3. 打印收到的消息
+        print(f"\n收到 Topic：{message['topic']}")
+
+        print(f"收到 Payload：{message['payload']}")
+
+        # 4. 解析 JSON
+        data = json.loads(message["payload"])
+
+        # 5. 断言
+        assert "device" in data
+
+        assert isinstance(data["device"], list)
+
+        print("\nMQTT 消息接收成功")
+
+    def test_receive_target_devices(self, mqtt_client, mqtt_messages):
+
+        # 1. MQTT 主题
+        topic = "VS/UPLINK/GE/BROADCAST/4851FFFFFF01"
+
+        # 2. 目标设备
+        target_macs = [
+            "4852FF000012",
+            "C4D106FFFF15"
+        ]
+
+        # 3. 清理历史消息
+        clear_queue(mqtt_messages)
+
+        # 4. 订阅主题
+        result, mid = mqtt_client.subscribe(topic)
+
+        print(f"mid：{mid}")
+        print(f"result：{result}")
+
+        assert result == 0, "MQTT 订阅失败"
+
+        print(f"\n开始监听：{topic}")
+
+        # 5. 记录已经收到的设备
+        received_macs = set()
+
+        # 6. 设置 30 秒超时时间
+        deadline = time.monotonic() + 30
+
+        # 7. 持续接收消息
+        while time.monotonic() < deadline:
+
+            remaining = deadline - time.monotonic()
+
+            message = wait_message(
+                mqtt_messages,
+                timeout=remaining
+            )
+
+            # 等待超时
+            if message is None:
+                break
+
+            # 8. 过滤目标设备
+            devices = filter_devices(
+                message["payload"],
+                target_macs
+            )
+
+            # 9. 保存收到的 MAC
+            for device in devices:
+                mac = device["mac"].replace(":", "").upper()
+
+                received_macs.add(mac)
+
+                print(f"收到目标设备：{mac}")
+
+            # 10. 判断目标设备是否全部收到
+            if set(target_macs).issubset(received_macs):
+                print("\n所有目标设备均已收到广播")
+
+                break
+
+        # 11. 最终断言
+        for mac in target_macs:
+            assert mac in received_macs, (
+                f"未收到目标设备广播：{mac}"
+            )
