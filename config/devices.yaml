@@ -70,3 +70,57 @@ gateways:
       - reboot
 #      - reset_wifi
 #      - reset_all
+
+
+
+broadcast_stability:
+  topic: "VS/UPLINK/GE/BROADCAST/4851FFFFFF01"
+
+  target_mac: "4852FF000012"
+
+  duration: 30
+
+  expected_interval: 2.0
+
+  max_interval: 4.0
+
+#ota升级
+ota:
+
+  gateway:
+    usbmac: "4851FFFFFF01"
+
+    downlink_topic: "VS/DOWNLINK/GE/OTA/4851FFFFFF01"
+
+    response_topic: "VS/UPLINK/GE/OTA/RSP/4851FFFFFF01"
+
+    timeout: 300
+
+  devices:
+
+    - id: sm02
+      target: SM02
+
+      device:
+        - mac: "C4D104330000"
+
+      uuid_type: "02"
+      service_uuid: "01102ec78a0e7390e111c20860270000"
+      notify_uuid: "02002ec78a0e7390e111c20860270000"
+      write_uuid: "01002ec78a0e7390e111c20860270000"
+
+      url: "http://ddsd.com"
+
+    - id: sc02
+      target: SC02
+
+      device:
+        - mac: "4852FF000012"
+#        - mac: "485201000651"
+
+      uuid_type: "01"
+      service_uuid: "FEB3"
+      notify_uuid: "FED8"
+      write_uuid: "FED7"
+
+      url: "http://192.168.10.6:100/VS_ST04_01_V1.0.24.bin"

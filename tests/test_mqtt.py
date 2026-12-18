@@ -12,6 +12,7 @@ from utils.device import filter_devices
 from utils.logger import logger
 from utils.mqtt_client import subscribe_and_wait, get_topic_queue, publish_message
 from utils.mqtt_listener import wait_message, clear_queue
+from utils.statistics import get_statistics, calculate_intervals, find_abnormal_intervals
 
 SCENARIOS = load_yaml("devices.yaml")["mqtt_scenarios"]
 
@@ -527,7 +528,7 @@ class TestMqttScenarios:
 
         logger.info(f"订阅验证完成：{topic}")
 
-
+# 重置网关
 class TestGatewayCommand:
 
     CONFIG = load_yaml("devices.yaml")["reboot"]
@@ -819,3 +820,191 @@ class TestGatewayCommandData:
         )
 
         logger.info(f"指令执行成功：{action}")
+
+
+
+class TestBroadcastStatistics:
+
+    def test_broadcast_interval(self, mqtt_client):
+
+        topic = "VS/UPLINK/GE/BROADCAST/4851FFFFFF01"
+
+        target_mac = "4852FF000012"
+
+        # 1. 获取消息队列
+        messages = get_topic_queue(
+            mqtt_client,
+            topic
+        )
+
+        # 2. 清理历史消息
+        clear_queue(messages)
+
+        # 3. 订阅
+        subscribe_and_wait(
+            mqtt_client,
+            topic,
+            timeout=10
+        )
+
+        logger.info(f"开始监听设备：{target_mac}")
+
+        # 4. 保存接收时间
+        timestamps = []
+
+        # 5. 监听30秒
+        deadline = time.monotonic() + 30
+
+        while time.monotonic() < deadline:
+
+            remaining = deadline - time.monotonic()
+
+            logger.debug(f'这个时间怎么变化的：{remaining}')
+
+            message = wait_message(
+                messages,
+                timeout=remaining
+            )
+
+            if message is None:
+                break
+
+            devices = filter_devices(
+                message["payload"],
+                [target_mac]
+            )
+
+            for device in devices:
+
+                timestamps.append(
+                    message["received_at"]
+                )
+
+                logger.info(
+                    f"收到广播：{device['mac']}"
+                )
+
+        # 6. 计算间隔
+        intervals = calculate_intervals(timestamps)
+
+        assert len(timestamps) >= 2, "收到的广播不足两次"
+
+        # 7. 统计
+        result = get_statistics(intervals)
+
+        logger.info(f"广播次数：{len(timestamps)}")
+
+        logger.info(f"平均间隔：{result['average']:.3f} 秒")
+
+        logger.info(f"最小间隔：{result['min']:.3f} 秒")
+
+        logger.info(f"最大间隔：{result['max']:.3f} 秒")
+
+class TestBroadcastStability:
+
+    CONFIG = load_yaml("devices.yaml")["broadcast_stability"]
+
+    def test_broadcast_stability(self, mqtt_client):
+
+        # 1. 获取配置
+        topic = self.CONFIG["topic"]
+        target_mac = self.CONFIG["target_mac"]
+        duration = self.CONFIG["duration"]
+        max_interval = self.CONFIG["max_interval"]
+
+        logger.info("=" * 50)
+        logger.info("开始广播稳定性测试")
+        logger.info(f"目标设备：{target_mac}")
+        logger.info(f"监听时长：{duration} 秒")
+        logger.info(f"最大允许间隔：{max_interval} 秒")
+
+        # 2. 获取消息队列
+        messages = get_topic_queue(
+            mqtt_client,
+            topic
+        )
+
+        # 3. 清理历史消息
+        clear_queue(messages)
+
+        # 4. 订阅广播主题
+        subscribe_and_wait(
+            mqtt_client,
+            topic,
+            timeout=10
+        )
+
+        # 5. 记录广播接收时间
+        timestamps = []
+
+        # 6. 开始监听
+        deadline = time.monotonic() + duration
+
+        while time.monotonic() < deadline:
+
+            remaining = deadline - time.monotonic()
+
+            message = wait_message(
+                messages,
+                timeout=remaining
+            )
+
+            if message is None:
+                break
+
+            # 7. 过滤目标设备
+            devices = filter_devices(
+                message["payload"],
+                [target_mac]
+            )
+
+            for device in devices:
+
+                timestamps.append(
+                    message["received_at"]
+                )
+
+                logger.info(
+                    f"收到广播：{device['mac']}"
+                )
+
+        # 8. 检查广播数量
+        assert len(timestamps) >= 2, (
+            f"广播数量不足，实际收到：{len(timestamps)} 次"
+        )
+
+        # 9. 计算广播间隔
+        intervals = calculate_intervals(timestamps)
+
+        # 10. 统计数据
+        result = get_statistics(intervals)
+
+        logger.info("=" * 50)
+        logger.info(f"广播次数：{len(timestamps)}")
+        logger.info(f"间隔数量：{len(intervals)}")
+        logger.info(f"平均间隔：{result['average']:.3f} 秒")
+        logger.info(f"最小间隔：{result['min']:.3f} 秒")
+        logger.info(f"最大间隔：{result['max']:.3f} 秒")
+
+        # 11. 检查异常间隔
+        abnormal = find_abnormal_intervals(
+            intervals,
+            max_interval
+        )
+
+        logger.info(f"异常间隔数量：{len(abnormal)}")
+
+        for item in abnormal:
+
+            logger.error(
+                f"第 {item['index']} 个间隔异常："
+                f"{item['interval']:.3f} 秒"
+            )
+
+        # 12. 最终断言
+        assert not abnormal, (
+            f"广播稳定性测试失败，"
+            f"发现 {len(abnormal)} 次异常间隔"
+        )
+
+        logger.info("广播稳定性测试通过")
