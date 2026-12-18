@@ -6,7 +6,7 @@ import time
 import pytest
 
 from utils.device import filter_devices
-from utils.mqtt_client import subscribe_and_wait
+from utils.mqtt_client import subscribe_and_wait, get_topic_queue
 from utils.mqtt_listener import wait_message, clear_queue
 
 
@@ -182,8 +182,13 @@ class TestMqttQueue:
             "C4D106FFFF15"
         ]
 
+        broadcast_messages = get_topic_queue(
+            mqtt_client,
+            topic
+        )
+
         # 3. 清理历史消息
-        clear_queue(mqtt_messages)
+        clear_queue(broadcast_messages)
 
         # 4. 订阅主题
         result = subscribe_and_wait(
@@ -206,8 +211,9 @@ class TestMqttQueue:
 
             remaining = deadline - time.monotonic()
 
+
             message = wait_message(
-                mqtt_messages,
+                broadcast_messages,
                 timeout=remaining
             )
 
@@ -240,3 +246,90 @@ class TestMqttQueue:
             assert mac in received_macs, (
                 f"未收到目标设备广播：{mac}"
             )
+
+
+class TestMqttMultiTopic:
+
+    def test_receive_multiple_topics(self, mqtt_client):
+
+        # 1. 定义需要监听的 Topic
+        topics = [
+            "VS/UPLINK/GE/BROADCAST/4851FFFFFF01",
+            "VS/UPLINK/GE/CONFIG/RSP/4851FFFFFF01",
+            "VS/UPLINK/GE/OTA/RSP/4851FFFFFF01"
+        ]
+
+        # 2. 创建每个 Topic 对应的消息队列
+        topic_queues = {}
+
+        for topic in topics:
+
+            messages = get_topic_queue(
+                mqtt_client,
+                topic
+            )
+
+            # 清理历史消息
+            clear_queue(messages)
+
+            topic_queues[topic] = messages
+
+        # 3. 分别订阅三个主题
+        for topic in topics:
+
+            subscribe_and_wait(
+                mqtt_client,
+                topic,
+                timeout=10
+            )
+
+            print(f"订阅成功：{topic}")
+
+        print("\n开始监听三个 MQTT 主题，监听 30 秒...\n")
+
+        # 4. 设置监听时间
+        deadline = time.monotonic() + 30
+
+        # 5. 记录每个 Topic 收到的消息数量
+        message_counts = {
+            topic: 0
+            for topic in topics
+        }
+
+        # 6. 持续监听
+        while time.monotonic() < deadline:
+
+            for topic, messages in topic_queues.items():
+
+                while True:
+
+                    try:
+
+                        message = messages.get_nowait()
+
+                    except queue.Empty:
+
+                        break
+
+                    message_counts[topic] += 1
+
+                    print("=" * 60)
+
+                    print(f"收到 Topic：{topic}")
+
+                    print(f"Payload：{message['payload']}")
+
+                    print(f"接收时间：{message['received_at']}")
+
+            time.sleep(0.05)
+
+        # 7. 输出统计结果
+        print("\n========== 监听统计 ==========")
+
+        for topic, count in message_counts.items():
+
+            print(f"{topic}")
+
+            print(f"收到消息数量：{count}")
+
+            print("-" * 50)
