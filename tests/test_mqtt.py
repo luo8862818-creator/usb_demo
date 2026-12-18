@@ -2,12 +2,17 @@ import json
 import queue
 
 import time
+from datetime import datetime
 
 import pytest
 
+from config_loader import load_yaml
 from utils.device import filter_devices
+from utils.logger import logger
 from utils.mqtt_client import subscribe_and_wait, get_topic_queue
 from utils.mqtt_listener import wait_message, clear_queue
+
+SCENARIOS = load_yaml("devices.yaml")["mqtt_scenarios"]
 
 
 class TestMqtt:
@@ -211,7 +216,6 @@ class TestMqttQueue:
 
             remaining = deadline - time.monotonic()
 
-
             message = wait_message(
                 broadcast_messages,
                 timeout=remaining
@@ -263,7 +267,6 @@ class TestMqttMultiTopic:
         topic_queues = {}
 
         for topic in topics:
-
             messages = get_topic_queue(
                 mqtt_client,
                 topic
@@ -276,14 +279,11 @@ class TestMqttMultiTopic:
 
         # 3. 分别订阅三个主题
         for topic in topics:
-
             subscribe_and_wait(
                 mqtt_client,
                 topic,
                 timeout=10
             )
-
-            print(f"订阅成功：{topic}")
 
         print("\n开始监听三个 MQTT 主题，监听 30 秒...\n")
 
@@ -327,9 +327,193 @@ class TestMqttMultiTopic:
         print("\n========== 监听统计 ==========")
 
         for topic, count in message_counts.items():
-
             print(f"{topic}")
 
             print(f"收到消息数量：{count}")
 
             print("-" * 50)
+
+
+class TestMqttWildcard:
+
+    def test_receive_all_topics(self, mqtt_client):
+
+        topic = "VS/UPLINK/GE/#"
+
+        # 1. 创建通配符队列
+        messages = get_topic_queue(
+            mqtt_client,
+            topic
+        )
+
+        # 2. 清理历史消息
+        clear_queue(messages)
+
+        # 3. 订阅
+        result = subscribe_and_wait(
+            mqtt_client,
+            topic,
+            timeout=10
+        )
+
+        assert result is True
+
+        print(f"\n开始监听：{topic}")
+
+        # 4. 监听30秒
+        deadline = time.monotonic() + 30
+
+        received_count = 0
+
+        while time.monotonic() < deadline:
+
+            remaining = deadline - time.monotonic()
+
+            message = wait_message(
+                messages,
+                timeout=remaining
+            )
+
+            if message is None:
+                break
+
+            received_count += 1
+
+            print("\n" + "=" * 60)
+
+            print(f"实际 Topic：{message['topic']}")
+
+            print(f"Payload：{message['payload']}")
+
+        print(f"\n总共收到：{received_count} 条消息")
+
+
+class TestMqttMultiDevice:
+    DEVICE_CONFIG = load_yaml("devices.yaml")
+
+    TARGET_MACS = DEVICE_CONFIG["broadcast"]["target_macs"]
+
+    def test_receive_multiple_devices(self, mqtt_client):
+
+        config = load_yaml("devices.yaml")
+
+        logger.info(f'config = {config}')
+        broadcast_config = config["broadcast"]
+        topic = broadcast_config["topic"]
+        target_macs = broadcast_config["target_macs"]
+        timeout = broadcast_config["timeout"]
+
+        logger.info(f"开始监听：{topic}")
+
+        messages = get_topic_queue(
+            mqtt_client,
+            topic
+        )
+
+        clear_queue(messages)
+
+        subscribe_and_wait(
+            mqtt_client,
+            topic,
+            timeout=10
+        )
+
+        device_stats = {
+            mac: {
+                "count": 0,
+                "received": False
+            }
+            for mac in target_macs
+        }
+
+        deadline = time.monotonic() + timeout
+
+        while time.monotonic() < deadline:
+
+            remaining = deadline - time.monotonic()
+
+            message = wait_message(
+                messages,
+                timeout=remaining
+            )
+
+            logger.debug(f'获取的数据是 {message}')
+            if message is None:
+                break
+
+            devices = filter_devices(
+                message["payload"],
+                target_macs
+            )
+
+            for device in devices:
+                mac = device["mac"].replace(":", "").upper()
+
+                device_stats[mac]["count"] += 1
+
+                device_stats[mac]["received"] = True
+
+                logger.info(f'设备：{mac},  f"广播次数：{device_stats[mac]['count']}')
+
+            # 所有设备都收到广播后提前结束
+            if all(
+                    item["received"]
+                    for item in device_stats.values()
+            ):
+                break
+
+        logger.info("========== 设备广播统计 ==========")
+
+        for mac, stats in device_stats.items():
+            logger.info(f'MAC：{mac}, 广播次数: {stats['count']}, 是否收到：{stats['received']}')
+
+            assert stats["received"], f"设备未收到广播：{mac}"
+
+    @pytest.mark.parametrize(
+        "mac",
+        TARGET_MACS,
+        ids=TARGET_MACS
+    )
+    def test_mac_config(self,mac):
+
+        logger.info(f"当前测试设备：{mac}")
+
+        assert len(mac) == 12
+
+
+class TestMqttScenarios:
+
+    @pytest.mark.parametrize(
+        "case",
+        SCENARIOS,
+        ids=[case["id"] for case in SCENARIOS]
+    )
+    def test_subscribe_scenarios(self, mqtt_client, case):
+
+        # 1. 获取当前场景配置
+        topic = case["topic"]
+
+        timeout = case["timeout"]
+
+        logger.info(f"当前测试场景：{case['id']}")
+
+        # 2. 获取对应消息队列
+        messages = get_topic_queue(
+            mqtt_client,
+            topic
+        )
+
+        # 3. 清理历史消息
+        clear_queue(messages)
+
+        # 4. 订阅并等待 Broker 确认
+        result = subscribe_and_wait(
+            mqtt_client,
+            topic,
+            timeout=timeout
+        )
+
+        # 5. 断言
+        assert result is True
+
+        logger.info(f"订阅验证完成：{topic}")

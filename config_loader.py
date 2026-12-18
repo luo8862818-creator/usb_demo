@@ -1,6 +1,9 @@
 import configparser
 from pathlib import Path
 
+import yaml
+
+from utils.logger import logger
 
 # 获取当前项目根目录
 BASE_DIR = Path(__file__).resolve().parent
@@ -26,3 +29,20 @@ def load_mqtt_config():
         "password": mqtt_config.get("password"),
         "keepalive": mqtt_config.getint("keepalive")
     }
+
+
+
+
+def load_yaml(filename):
+
+    # 拼接 YAML 文件路径
+    file_path = BASE_DIR / "config" / filename
+
+    logger.debug(f'路径是什么：{file_path}')
+
+    # 读取 YAML
+    with open(file_path, "r", encoding="utf-8") as file:
+
+        data = yaml.safe_load(file)
+
+    return data

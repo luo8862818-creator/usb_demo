@@ -8,14 +8,14 @@ from utils.mqtt_client import connect_mqtt
 
 @pytest.fixture(scope="class")
 def mqtt_client():
-    print("\n========== 建立 MQTT 连接 ==========")
+    logger.debug("========== 建立 MQTT 连接 ==========")
 
     config = load_mqtt_config()
     client = connect_mqtt(config)
 
     yield client
 
-    print("\n========== 关闭 MQTT 连接 ==========")
+    logger.debug("========== 关闭 MQTT 连接 ==========")
 
     client.disconnect()
     client.loop_stop()
@@ -117,3 +117,31 @@ def test_resource():
 def mqtt_messages(mqtt_client):
 
     return mqtt_client.user_data_get()["messages"]
+
+from utils.logger import logger
+
+
+#pytest跑之前hook
+def pytest_runtest_logstart(nodeid, location):
+
+    logger.info(f"开始执行：{nodeid}")
+
+
+#报告阶段hook
+def pytest_runtest_logreport(report):
+
+    if report.when == "call":
+
+        if report.passed:
+
+            logger.info(f"测试通过：{report.nodeid}")
+
+        elif report.failed:
+
+            logger.error(f"测试失败：{report.nodeid}")
+
+            logger.error(f"失败原因：{report.longrepr}")
+
+        elif report.skipped:
+
+            logger.warning(f"测试跳过：{report.nodeid}")

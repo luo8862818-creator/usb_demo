@@ -4,6 +4,8 @@ import time
 
 import paho.mqtt.client as mqtt
 
+from utils.logger import logger
+
 
 def connect_mqtt(config):
     client = mqtt.Client(
@@ -17,9 +19,7 @@ def connect_mqtt(config):
 
     # 1. 创建统一的数据存储
     userdata = {
-        "messages": {"VS/UPLINK/GE/BROADCAST/4851FFFFFF01": queue.Queue(),
-                     "VS/UPLINK/GE/CONFIG/RSP/4851FFFFFF01": queue.Queue(),
-                     "VS/UPLINK/GE/OTA/RSP/4851FFFFFF01": queue.Queue()},
+        "messages": {},
         "subacks": queue.Queue()
     }
 
@@ -30,7 +30,7 @@ def connect_mqtt(config):
     # 2. MQTT 连接回调
     def on_connect(client, userdata, flags, reason_code, properties):
 
-        print(f"MQTT 连接结果：{reason_code}")
+        logger.debug(f"MQTT 连接结果：{reason_code}")
 
         if reason_code == 0:
             connected_event.set()
@@ -38,16 +38,12 @@ def connect_mqtt(config):
     # 3. MQTT 消息回调
     def on_message(client, userdata, msg):
 
-        topic = msg.topic
+        received_topic = msg.topic
 
-        # 获取对应 Topic 的消息队列
         messages = userdata["messages"]
 
-        if topic not in messages:
-            return
-
         message = {
-            "topic": topic,
+            "topic": received_topic,
             "payload": msg.payload.decode(
                 "utf-8",
                 errors="replace"
@@ -55,8 +51,13 @@ def connect_mqtt(config):
             "received_at": time.monotonic()
         }
 
-        # 放入对应 Topic 的队列
-        messages[topic].put(message)
+        for subscribe_topic, message_queue in messages.items():
+
+            if mqtt.topic_matches_sub(
+                    subscribe_topic,
+                    received_topic
+            ):
+                message_queue.put(message)
 
     # 4. MQTT 订阅确认回调
     def on_subscribe(
@@ -109,7 +110,7 @@ def subscribe_and_wait(client, topic, timeout=10):
     if result != mqtt.MQTT_ERR_SUCCESS:
         raise RuntimeError("订阅请求提交失败")
 
-    print(f"订阅请求已提交，MID：{mid}")
+    logger.debug(f"订阅请求已提交，MID：{mid}")
 
     # 2. 设置超时时间
     deadline = time.monotonic() + timeout
@@ -143,7 +144,7 @@ def subscribe_and_wait(client, topic, timeout=10):
                 f"Broker 拒绝订阅：{reason_codes}"
             )
 
-        print(f"订阅成功：{topic}")
+        logger.debug(f"订阅成功：{topic}")
 
         return True
 

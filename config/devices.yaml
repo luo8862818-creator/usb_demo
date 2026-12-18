@@ -1,0 +1,24 @@
+broadcast:
+  topic: "VS/UPLINK/GE/BROADCAST/4851FFFFFF01"
+  timeout: 30
+
+  target_macs:
+    - "C4D104000086"
+    - "C4D104000087"
+    - "C4D104000088"
+    - "C4D104000089"
+
+
+mqtt_scenarios:
+
+  - id: broadcast
+    topic: "VS/UPLINK/GE/BROADCAST/4851FFFFFF01"
+    timeout: 10
+
+  - id: config
+    topic: "VS/UPLINK/GE/CONFIG/RSP/4851FFFFFF01"
+    timeout: 10
+
+  - id: ota
+    topic: "VS/UPLINK/GE/OTA/RSP/4851FFFFFF01"
+    timeout: 10
