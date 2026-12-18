@@ -1,5 +1,7 @@
 import queue
 
+from utils.logger import logger
+
 
 def clear_queue(messages):
     """
@@ -18,7 +20,7 @@ def clear_queue(messages):
         except queue.Empty:
             break
 
-    print(f"清理了 {count} 条历史消息")
+    logger.debug(f"清理了 {count} 条历史消息")
 
 
 def wait_message(messages, timeout=30):
@@ -38,6 +40,6 @@ def wait_message(messages, timeout=30):
 
     except queue.Empty:
 
-        print(f"等待超时：{timeout} 秒内没有收到消息")
+        logger.error(f"等待超时：{timeout} 秒内没有收到消息")
 
         return None

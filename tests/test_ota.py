@@ -1,6 +1,8 @@
 import json
 import time
 
+import pytest
+
 from config_loader import load_yaml
 from utils.logger import logger
 from utils.mqtt_client import get_topic_queue, subscribe_and_wait
@@ -202,10 +204,15 @@ class TestOta:
 
                 if download is not None:
 
-                    changed = monitor.update_download(download)
+                    changed = monitor.check_download_progress(download)
 
                     if changed:
+
                         logger.info(f"下载进度：{download}%")
+
+                    else:
+
+                        logger.debug(f"下载进度重复：{download}%")
 
                 # 传输进度
                 transfer = OtaParser.parse_percent(
@@ -213,11 +220,16 @@ class TestOta:
                 )
 
                 if transfer is not None:
-                    monitor.update_transfer(transfer)
 
-                    logger.info(
-                        f"传输进度：{transfer}%"
-                    )
+                    changed = monitor.check_transfer_progress(transfer)
+
+                    if changed:
+
+                        logger.info(f"蓝牙传输进度：{transfer}%")
+
+                    else:
+
+                        logger.debug(f"蓝牙传输进度重复：{transfer}%")
 
                 logger.info(
                     f"当前 OTA 状态：{monitor.state.name}"
@@ -262,3 +274,71 @@ class TestOta:
         )
 
         logger.info("OTA 自动化测试通过")
+
+
+
+class TestOtaProgress:
+
+    def test_download_progress_normal(self):
+
+        monitor = OtaMonitor("SC02")
+
+        progress = [
+            0, 10, 20, 30, 40,
+            50, 60, 70, 80, 90, 100
+        ]
+
+        for percent in progress:
+
+            changed = monitor.check_download_progress(percent)
+
+            logger.info(
+                f"下载进度：{percent}% 变化：{changed}"
+            )
+
+        assert monitor.last_download_percent == 100
+
+    def test_download_progress_repeat(self):
+
+        monitor = OtaMonitor("SC02")
+
+        monitor.check_download_progress(10)
+
+        changed = monitor.check_download_progress(10)
+
+        assert changed is False
+
+        assert monitor.download_history == [10]
+
+    def test_download_progress_regression(self):
+
+        monitor = OtaMonitor("SC02")
+
+        monitor.check_download_progress(50)
+
+        with pytest.raises(AssertionError, match="下载进度倒退"):
+
+            monitor.check_download_progress(30)
+
+    def test_transfer_without_download(self):
+
+        monitor = OtaMonitor("SC02")
+
+        with pytest.raises(
+            AssertionError,
+            match="固件下载尚未完成"
+        ):
+
+            monitor.check_transfer_progress(30)
+
+    def test_transfer_progress_regression(self):
+
+        monitor = OtaMonitor("SC02")
+
+        monitor.check_download_progress(100)
+
+        monitor.check_transfer_progress(50)
+
+        with pytest.raises(AssertionError, match="传输进度倒退"):
+
+            monitor.check_transfer_progress(30)

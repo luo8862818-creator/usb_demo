@@ -66,6 +66,9 @@ class OtaMonitor:
 
         self.state = OtaState.WAITING
         self.last_download_percent = None
+        self.last_download_percent = None
+
+        self.last_transfer_percent = None
 
     def update_download(self, percent):
 
@@ -133,6 +136,68 @@ class OtaMonitor:
             self.state = OtaState.INVALID
 
         return self.state
+
+    def check_download_progress(self, percent):
+
+        # 检查进度范围
+        if not 0 <= percent <= 100:
+            raise AssertionError(
+                f"下载进度超出范围：{percent}%"
+            )
+
+        # 检查是否倒退
+        if self.last_download_percent is not None:
+
+            if percent < self.last_download_percent:
+                raise AssertionError(
+                    f"下载进度倒退："
+                    f"{self.last_download_percent}% → {percent}%"
+                )
+
+        # 更新进度
+        if percent != self.last_download_percent:
+            self.download_history.append(percent)
+
+            self.last_download_percent = percent
+
+            return True
+
+        return False
+
+    def check_transfer_progress(self, percent):
+
+        # 检查进度范围
+        if not 0 <= percent <= 100:
+            raise AssertionError(
+                f"传输进度超出范围：{percent}%"
+            )
+
+        # 下载必须先完成
+        if self.last_download_percent != 100:
+            raise AssertionError(
+                "固件下载尚未完成，不能进入蓝牙传输阶段"
+            )
+
+        # 检查是否倒退
+        if self.last_transfer_percent is not None:
+
+            if percent < self.last_transfer_percent:
+                raise AssertionError(
+                    f"传输进度倒退："
+                    f"{self.last_transfer_percent}% → {percent}%"
+                )
+
+        # 更新进度
+        if percent != self.last_transfer_percent:
+            self.transfer_history.append(percent)
+
+            self.last_transfer_percent = percent
+
+            self.state = OtaState.TRANSFERRING
+
+            return True
+
+        return False
 
 
 class OtaState(Enum):
