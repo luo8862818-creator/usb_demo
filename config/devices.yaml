@@ -37,3 +37,36 @@ reboot:
 #    - reboot
 #    - reset_wifi
     - reset_all
+
+gateways:
+
+  - id: gateway_01
+
+    usbmac: "4851FFFFFF01"
+
+    downlink_topic: "VS/DOWNLINK/GE/REBOOT/4851FFFFFF01"
+
+    response_topic: "VS/UPLINK/GE/REBOOT/RSP/4851FFFFFF01"
+
+    timeout: 15
+
+    actions:
+      - reboot
+#      - reset_wifi
+#      - reset_all
+
+
+  - id: gateway_02
+
+    usbmac: "4851ADFFFF01"
+
+    downlink_topic: "VS/DOWNLINK/GE/REBOOT/4851ADFFFF01"
+
+    response_topic: "VS/UPLINK/GE/REBOOT/RSP/4851ADFFFF01"
+
+    timeout: 15
+
+    actions:
+      - reboot
+#      - reset_wifi
+#      - reset_all

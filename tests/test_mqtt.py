@@ -15,6 +15,14 @@ from utils.mqtt_listener import wait_message, clear_queue
 
 SCENARIOS = load_yaml("devices.yaml")["mqtt_scenarios"]
 
+GATEWAYS = load_yaml("devices.yaml")["gateways"]
+
+
+ACTIONS = [
+    "reboot",
+    "reset_wifi",
+    "reset_all"
+]
 
 class TestMqtt:
 
@@ -631,3 +639,183 @@ class TestGatewayCommand:
         logger.info(f"指令响应成功匹配：{action}")
 
         logger.info(f"网关返回 result：{response['result']}")
+
+
+class TestGatewayConfig:
+
+    @pytest.mark.parametrize(
+        "gateway",
+        GATEWAYS,
+        ids=[gateway["id"] for gateway in GATEWAYS]
+    )
+    def test_gateway_config(self, gateway):
+
+        logger.info(f"当前测试网关：{gateway['id']}")
+
+        logger.info(f"网关 MAC：{gateway['usbmac']}")
+
+        assert len(gateway["usbmac"]) == 12
+
+
+
+class TestGatewayCombination:
+
+    @pytest.mark.parametrize(
+        "gateway",
+        GATEWAYS,
+        ids=[gateway["id"] for gateway in GATEWAYS]
+    )
+    @pytest.mark.parametrize(
+        "action",
+        ACTIONS,
+        ids=ACTIONS
+    )
+    def test_gateway_action(self, gateway, action):
+
+        logger.info("=" * 50)
+
+        logger.info(f"当前网关：{gateway['id']}")
+
+        logger.info(f"网关 MAC：{gateway['usbmac']}")
+
+        logger.info(f"当前指令：{action}")
+
+        assert len(gateway["usbmac"]) == 12
+
+        assert action in ACTIONS
+
+
+
+class TestGatewayCommandData:
+
+    @pytest.mark.parametrize(
+        "gateway",
+        GATEWAYS,
+        ids=[gateway["id"] for gateway in GATEWAYS]
+    )
+    @pytest.mark.parametrize(
+        "action",
+        ["reboot", "reset_wifi", "reset_all"],
+        ids=["reboot", "reset_wifi", "reset_all"]
+    )
+    def test_gateway_command(
+        self,
+        mqtt_client,
+        gateway,
+        action
+    ):
+
+        # 1. 获取网关配置
+        usbmac = gateway["usbmac"]
+
+        downlink_topic = gateway["downlink_topic"]
+
+        response_topic = gateway["response_topic"]
+
+        timeout = gateway["timeout"]
+
+        # 2. 生成 taskId
+        task_id = str(uuid.uuid4())
+
+        logger.info("=" * 50)
+
+        logger.info(f"当前网关：{gateway['id']}")
+
+        logger.info(f"网关 MAC：{usbmac}")
+
+        logger.info(f"当前指令：{action}")
+
+        logger.info(f"taskId：{task_id}")
+
+        # 3. 获取响应队列
+        messages = get_topic_queue(
+            mqtt_client,
+            response_topic
+        )
+
+        # 4. 清理历史消息
+        clear_queue(messages)
+
+        # 5. 订阅响应 Topic
+        subscribe_and_wait(
+            mqtt_client,
+            response_topic,
+            timeout=10
+        )
+
+        # 6. 组装指令
+        payload = {
+            "taskId": task_id,
+            "usbmac": usbmac,
+            "action": action
+        }
+
+        # 7. 下发指令
+        publish_message(
+            mqtt_client,
+            downlink_topic,
+            payload
+        )
+
+        # 8. 等待响应
+        deadline = time.monotonic() + timeout
+
+        response = None
+
+        while time.monotonic() < deadline:
+
+            remaining = deadline - time.monotonic()
+
+            message = wait_message(
+                messages,
+                timeout=remaining
+            )
+
+            if message is None:
+                break
+
+            data = json.loads(message["payload"])
+
+            logger.debug(f"收到网关响应：{data}")
+
+            if data.get("taskId") != task_id:
+
+                logger.warning(
+                    f"忽略其他任务响应：{data.get('taskId')}"
+                )
+
+                continue
+
+            response = data
+
+            break
+
+        # 9. 校验响应
+        assert response is not None, (
+            f"网关没有返回指令响应：{action}"
+        )
+
+        required_fields = [
+            "taskId",
+            "usbmac",
+            "action",
+            "result"
+        ]
+
+        for field in required_fields:
+
+            assert field in response, (
+                f"响应缺少字段：{field}"
+            )
+
+        assert response["taskId"] == task_id
+
+        assert response["usbmac"].upper() == usbmac.upper()
+
+        assert response["action"] == action
+
+        assert response["result"] == 1, (
+            f"指令执行失败：{action}"
+        )
+
+        logger.info(f"指令执行成功：{action}")
