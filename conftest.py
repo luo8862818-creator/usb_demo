@@ -116,27 +116,6 @@ def test_resource():
 @pytest.fixture
 def mqtt_messages(mqtt_client):
 
-    # 1. 创建消息队列
-    messages = queue.Queue()
+    userdata = mqtt_client.user_data_get()
 
-    # 2. 定义 MQTT 消息回调
-    def on_message(client, userdata, msg):
-
-        messages.put({
-            "topic": msg.topic,
-            "payload": msg.payload.decode(
-                "utf-8",
-                errors="replace"
-            )
-        })
-
-    # 3. 保存原来的回调
-    old_callback = mqtt_client.on_message
-
-    # 4. 设置新的回调
-    mqtt_client.on_message = on_message
-
-    yield messages
-
-    # 5. 恢复原来的回调
-    mqtt_client.on_message = old_callback
+    return userdata["messages"]

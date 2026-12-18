@@ -6,6 +6,7 @@ import time
 import pytest
 
 from utils.device import filter_devices
+from utils.mqtt_client import subscribe_and_wait
 from utils.mqtt_listener import wait_message, clear_queue
 
 
@@ -185,13 +186,13 @@ class TestMqttQueue:
         clear_queue(mqtt_messages)
 
         # 4. 订阅主题
-        result, mid = mqtt_client.subscribe(topic)
+        result = subscribe_and_wait(
+            mqtt_client,
+            topic,
+            timeout=10
+        )
 
-        print(f"mid：{mid}")
-        print(f"result：{result}")
-
-        assert result == 0, "MQTT 订阅失败"
-
+        assert result is True
         print(f"\n开始监听：{topic}")
 
         # 5. 记录已经收到的设备
