@@ -1,0 +1,37 @@
+gateway:
+  name: "4G蓝牙网关"
+
+  usbmac: "4851EFFFFFFF"
+
+  broadcast_topic: "VS/UPLINK/GE/BROADCAST/4851EFFFFFFF"
+
+broadcast:
+  timing:
+    # 时间单位为秒。以下验收阈值为初始建议值，按产品验收标准调整。
+    listen_duration: 300
+    target_interval: 1.0
+    min_interval: 0.95
+    max_interval: 1.05
+    max_single_interval: 1.20
+    max_severe_ratio: 0.01   # 严重异常占全部相邻间隔的比例上限
+    max_consecutive: 3       # 连续偏快或偏慢（含交替）的允许次数
+    max_silence: 3.0         # 覆盖首包等待、中途断流、末尾静默
+    min_packets: 270         # 300 秒预期约 300 包，改变监听时长时同步调整
+
+  device_limit: 20
+
+  mac_prefix:
+    mattress: "C4:D1"
+    clothing: "48:52"
+
+  simulated_devices: 21
+
+  test_devices:
+    - count: 10
+      name: "10台设备"
+
+    - count: 20
+      name: "20台设备"
+
+    - count: 21
+      name: "21台设备"

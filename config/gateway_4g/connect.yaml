@@ -1,0 +1,27 @@
+gateway:
+  name: "4G蓝牙网关"
+
+  usbmac: "4851EFFFFFFF"
+
+  downlink_topic: "VS/DOWNLINK/GE/CONNECT/4851EFFFFFFF"
+
+  response_topic: "VS/UPLINK/GE/CONNECT/RSP/4851EFFFFFFF"
+
+  data_topic: "VS/UPLINK/GE/CONNECT/DATA/4851EFFFFFFF"
+
+  # 网关连接任务默认超时 180 秒，额外预留 10 秒接收回执。
+  timeout: 190
+
+device:
+  mac: "C4D106FFFF15"
+
+  dev_type: 2
+  uuid_type: 2
+
+  service_uuid: "b75c49d204a34071a0b5358501008307"
+
+  write_uuid: "b75c49d204a34071a0b5358502008307"
+
+  notify_uuid: "b75c49d204a34071a0b5358503008307"
+
+

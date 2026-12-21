@@ -199,6 +199,18 @@ class OtaMonitor:
 
         return False
 
+    def mark_timeout(self):
+
+        if self.state not in (
+                OtaState.COMPLETED,
+                OtaState.DOWNLOAD_FAILED,
+                OtaState.TRANSFER_FAILED,
+                OtaState.INVALID
+        ):
+            self.state = OtaState.TIMEOUT
+
+        return self.state
+
 
 class OtaState(Enum):
     WAITING = "等待升级"
