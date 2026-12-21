@@ -48,9 +48,15 @@ def test_set_parameter(parameters, field):
     value = settings["preferred"]
     if parameters.same_value(field, value, original[field]):
         value = settings["fallback"]
-        logger.info(f"网关 {parameters.mac} 当前 {field} 已是首选值，改用备用值 {value}")
+        logger.info(f"网关 {parameters.mac} 当前 {field} 已是首选值，检查备用值 {value!r}")
         if parameters.same_value(field, value, original[field]):
-            logger.warning(f"网关 {parameters.mac} {field} 两个候选值均与原值相同，仅验证重复写入及广播")
+            # 在 try 之前跳过，避免 finally 再下发恢复原值的 SET。
+            reason = (
+                f"网关 {parameters.mac} 参数 {field}，首选值 {settings['preferred']!r} "
+                f"和备用值 {value!r} 均与原值 {original[field]!r} 相同"
+            )
+            logger.info(f"{reason}，跳过当前用例，不下发设置和恢复指令")
+            pytest.skip(reason)
     logger.info(f"网关 {parameters.mac} 参数 {field}，原值 {original[field]}，本次设置 {value}")
     try:
         parameters.set_and_check(field, value, original)
