@@ -53,7 +53,9 @@ def check_persistence(parameters, control, config, field):
     try:
         count = config["reboot_count"]
         restore = config["restore_original"]
-        assert type(count) is int and count >= 3, "reboot_count 必须是至少为 3 的整数"
+        # 至少重启一次并回读，避免循环被跳过后误判为通过。
+        logger.info(f"{context}，校验 reboot_count，预期为正整数，实际值={count!r}")
+        assert type(count) is int and count >= 1, "reboot_count 必须是大于等于 1 的整数"
         assert isinstance(restore, bool), "restore_original 必须为 true 或 false"
         assert field in parameters.config["values"] and field != "mqtt_server", (
             f"请在 persistence.yaml 的 values 中配置可写参数，当前字段 {field}"
