@@ -1,7 +1,41 @@
+import queue
 import statistics
+import time
 from dataclasses import dataclass, field
 
 from utils.logger import logger
+
+
+def collect_packets(messages, start, end):
+    """按回调时间取包。到期后继续取出已入队的窗口内消息。"""
+    logger.info(f"开始收集广播，窗口 {end - start:.2f} 秒")
+    packets = []
+    previous_time = None
+    while True:
+        remaining = max(0, end - time.monotonic())
+        try:
+            message = messages.get(timeout=remaining)
+        except queue.Empty:
+            break
+
+        received_at = message["received_at"]
+        if received_at > end:
+            break
+        if received_at >= start:
+            packets.append(message)
+            packet_number = len(packets)
+            if previous_time is None:
+                logger.info("收到第 1 包广播数据，开始计算相邻包间隔")
+            else:
+                interval = received_at - previous_time
+                logger.info(
+                    f"收到第 {packet_number} 包广播数据，"
+                    f"距上一包 {interval:.6f}s（{interval * 1000:.3f}ms）"
+                )
+            previous_time = received_at
+
+    logger.info(f"广播收集结束，共 {len(packets)} 包")
+    return packets
 
 
 @dataclass

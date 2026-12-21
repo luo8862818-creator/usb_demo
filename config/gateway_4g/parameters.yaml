@@ -1,0 +1,64 @@
+# 网关 MAC、广播主题和时间容差沿用 broadcast.yaml
+downlink: "VS/DOWNLINK/GE/CONFIG/{usbmac}"
+response: "VS/UPLINK/GE/CONFIG/RSP/{usbmac}"
+model: VS-GE03-03
+timeout: 15        # 最多等待 15 秒接收指令回执
+listen_cycles: 10  # 监听 10 个广播周期，例如周期为 2 秒时监听 20 秒
+min_packets: 1     # 参数功能检查至少收到 1 包有效广播，周期测试至少需要 2 包
+
+# V1.0.0 下发 debug 后回读 3，暂按此对应关系比较，其他等级待固件确认。
+log_level_codes:
+  debug: 3
+
+# values 是正常设置用例，每条用例只修改一个参数。
+# preferred 是首选值。网关当前已经是这个值时，才改用备用值 fallback。
+# 验证结束后恢复测试前实际读到的值。例如原来是 3 秒，就按 3 → 2 → 3 秒测试。
+values:
+  scan_report_time:  # 广播上报周期，单位为秒
+    preferred: 2     # 优先改成每 2 秒上报一次
+    fallback: 1      # 当前已经是 2 秒时，改成每 1 秒上报一次
+
+  filter_rssi:       # 信号强度门槛，填写 1～100，数值越小过滤越严格
+    preferred: 90    # 只允许 RSSI ≥ -85 dBm 的设备，例如 -70 通过，-90 不通过
+    fallback: 100    # 允许 RSSI ≥ -100 dBm 的设备
+
+  # 前缀列表按现场设备填写，保留方括号。每组最多 10 个前缀。
+  sm02_filter_mask:  # SM02 床垫 MAC 白名单
+    preferred: ["C4D1"]  # 例如 C4:D1:06:FF:FF:15 符合此前缀
+    fallback: ["C4D1"]
+
+  sc02_filter_mask:  # SC02 标签 MAC 白名单
+    preferred: ["4852"]
+    fallback: ["4852"]
+
+  env_report_interval:  # 温湿度上报间隔，单位为秒
+    preferred: 15
+    fallback: 10
+
+  env_report_enable:  # 温湿度上报开关，0 关闭，1 开启
+    preferred: 0
+    fallback: 1
+
+  net_log_enable:  # 网关日志上传开关，0 关闭，1 开启
+    preferred: 0
+    fallback: 1
+
+  net_log_level:  # 上传日志等级，可选 debug、info、warn、error
+    preferred: debug
+    fallback: debug
+
+  conn_queue_timeout:  # 连接任务超时时间，单位为秒
+    preferred: 120
+    fallback: 180
+
+  auto_reset_time:  # 定时重启的小时，使用带引号的 "00"～"23"
+    preferred: "05"  # 凌晨 5 点
+    fallback: "04"   # 凌晨 4 点
+
+  auto_reboot_enable:  # 定时重启开关，0 关闭，1 开启
+    preferred: 1
+    fallback: 1
+
+# invalid 是非法值用例。网关应拒绝修改，回读配置和广播仍应符合原参数。
+invalid:
+  filter_rssi: 999  # 故意超过上限 100，预期 result=0，failed 中包含 filter_rssi

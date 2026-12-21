@@ -12,6 +12,15 @@ gateway:
   # 网关连接任务默认超时 180 秒，额外预留 10 秒接收回执。
   timeout: 190
 
+waveform:
+  report_count: 3  # 连续检查 3 条 MQTT 消息
+  frames_per_report: 10  # 每次上报合并 10 帧
+  interval_ms: 10000
+  tolerance_ms: 500  # 允许的双向接收时间误差
+  # 根据首包日志中连续两帧的边界推断
+  frame_bytes: 22
+  frame_header: "0614"
+
 device:
   mac: "C4D106FFFF15"
 

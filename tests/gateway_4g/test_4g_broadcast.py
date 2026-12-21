@@ -1,42 +1,11 @@
 import json
-import queue
 import time
 
 from config_loader import load_yaml
-from utils.gateway_4g.broadcast_stats import analyze_broadcast, log_report
+from utils.gateway_4g.broadcast_stats import analyze_broadcast, collect_packets, log_report
 from utils.logger import logger
 from utils.mqtt_client import get_topic_queue, subscribe_and_wait
 from utils.mqtt_listener import clear_queue
-
-
-def collect_packets(messages, start, end):
-    """按回调时间取包。到期后继续取出已入队的窗口内消息。"""
-    packets = []
-    previous_time = None
-    while True:
-        remaining = max(0, end - time.monotonic())
-        try:
-            message = messages.get(timeout=remaining)
-        except queue.Empty:
-            break
-
-        received_at = message["received_at"]
-        if received_at > end:
-            break
-        if received_at >= start:
-            packets.append(message)
-            packet_number = len(packets)
-            if previous_time is None:
-                logger.info("收到第 1 包广播数据，开始计算相邻包间隔")
-            else:
-                interval = received_at - previous_time
-                logger.info(
-                    f"收到第 {packet_number} 包广播数据，"
-                    f"距上一包 {interval:.6f}s（{interval * 1000:.3f}ms）"
-                )
-            previous_time = received_at
-
-    return packets
 
 
 class Test4GBroadcast:

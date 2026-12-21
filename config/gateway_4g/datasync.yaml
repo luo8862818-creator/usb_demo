@@ -1,0 +1,10 @@
+# 网关、设备、UUID、下行和回执主题沿用 connect.yaml
+sync_topic: "VS/UPLINK/GE/CONNECT/SYNC/DATA/{usbmac}"
+sync_timeout: 60  # 收到成功回执后等待同步完成的总秒数
+max_records: 10
+
+# 发指令时按测试机本地时间计算 13 位毫秒时间戳，也可直接填毫秒整数或留空。
+timestamps:
+  now_timestamp: "now"
+  start_timestamp: "day_before_yesterday"  # 前天 00:00:00.000
+  end_timestamp: "now"

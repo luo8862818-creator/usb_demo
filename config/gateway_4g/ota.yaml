@@ -1,0 +1,38 @@
+# 实机会刷写固件。先核对 MAC、固件地址和版本，再单独开启对应目标。
+gateway:
+  usbmac: "4851EFFFFFFF"
+  downlink_topic: "VS/DOWNLINK/GE/OTA/{usbmac}"
+  response_topic: "VS/UPLINK/GE/OTA/RSP/{usbmac}"
+  broadcast_topic: "VS/UPLINK/GE/BROADCAST/{usbmac}"
+  recovery_timeout: 120  # GE 结果后等待广播恢复的秒数
+  reboot_delay: 2
+
+targets:
+  GE:
+    enabled: true
+    timeout: 300  # 本用例等待网关结果的上限，单位秒
+    url: "https://120.24.27.76:8895/sleepingbag/version/download/4G_USBGW/VS_GE03_03_V1.0.1.bin"
+    version: "V1.0.1"  # 应高于当前版本，否则可能直接成功且不下载
+    allow_downgrade: true
+
+  SM02:
+    enabled: true
+    timeout: 300
+    device:  # 同型号可配置 1 到 5 台
+      - mac: "C4D106FFFF15"
+    uuid_type: "02"
+    service_uuid: "01102ec78a0e7390e111c20860270000"
+    write_uuid: "01002ec78a0e7390e111c20860270000"
+    notify_uuid: "02002ec78a0e7390e111c20860270000"
+    url: "http://192.168.2.112:100/VS-BM0X-01_V1.0.25.bin"
+
+  SC02:
+    enabled: false
+    timeout: 180
+    device:
+      - mac: "4852FF000012"  # 示例标签，启用前核对
+    uuid_type: "01"
+    service_uuid: "FEB3"
+    write_uuid: "FED7"
+    notify_uuid: "FED8"
+    url: "http://120.24.27.76:8895/sleeping-bag/version/download/cd_sc/VS_ST04_01_V1.0.24.bin"
