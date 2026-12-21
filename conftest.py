@@ -3,6 +3,7 @@ import queue
 import pytest
 
 from config_loader import load_mqtt_config
+from utils.logger import LOG_DATE_FORMAT, LOG_FORMAT, logger
 from utils.mqtt_client import connect_mqtt
 
 
@@ -31,7 +32,7 @@ def mqtt_client():
 def mqtt_topic(request, mqtt_client):
     topic = request.param
 
-    print(f"\n当前订阅主题：{topic}")
+    logger.info(f"当前订阅主题：{topic}")
 
     result, mid = mqtt_client.subscribe(topic)
 
@@ -57,7 +58,7 @@ def device_data():
 # 2. 处理设备数据
 @pytest.fixture
 def device_info(device_data):
-    print("\n开始处理设备数据")
+    logger.info("开始处理设备数据")
 
     # 获取设备 MAC
     mac = device_data["mac"]
@@ -73,25 +74,25 @@ def device_info(device_data):
 
 @pytest.fixture(scope="function")
 def func_data():
-    print("\n执行 function")
+    logger.info("执行 function")
     return {"name": "function"}
 
 
 @pytest.fixture(scope="class")
 def class_data():
-    print("\n执行 class")
+    logger.info("执行 class")
     return {"name": "class"}
 
 
 @pytest.fixture(scope="module")
 def module_data():
-    print("\n执行 module")
+    logger.info("执行 module")
     return {"name": "module"}
 
 
 @pytest.fixture(scope="session")
 def session_data():
-    print("\n执行 session")
+    logger.info("执行 session")
     return {"name": "session"}
 
 
@@ -99,7 +100,7 @@ def session_data():
 @pytest.fixture
 def test_resource():
 
-    print("\n========== 测试开始 ==========")
+    logger.info("========== 测试开始 ==========")
 
     resource = {
         "status": "open"
@@ -109,7 +110,7 @@ def test_resource():
 
     resource["status"] = "closed"
 
-    print("\n========== 测试结束 ==========")
+    logger.info("========== 测试结束 ==========")
 
 
 
@@ -118,7 +119,23 @@ def mqtt_messages(mqtt_client):
 
     return mqtt_client.user_data_get()["messages"]
 
-from utils.logger import logger
+
+# 在 pytest 日志插件创建输出处理器之前设置默认格式，保留命令行指定的格式。
+@pytest.hookimpl(tryfirst=True)
+def pytest_configure(config):
+    logger.info("检查 pytest 日志格式和时间格式，未指定的选项将使用项目默认值")
+    if not config.pluginmanager.hasplugin("logging"):
+        logger.info("pytest 日志插件未启用，跳过格式设置")
+        return
+
+    if config.option.log_format is None:
+        config.option.log_format = LOG_FORMAT
+    if config.option.log_date_format is None:
+        config.option.log_date_format = LOG_DATE_FORMAT
+    logger.info(
+        f"pytest 日志配置完成，使用项目日志格式={config.option.log_format == LOG_FORMAT}，"
+        f"使用项目时间格式={config.option.log_date_format == LOG_DATE_FORMAT}"
+    )
 
 
 #pytest跑之前hook

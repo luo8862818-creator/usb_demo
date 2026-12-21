@@ -176,4 +176,6 @@ def log_report(report, timing):
         conclusion = "失败，" + "；".join(report.errors)
     lines.append(f"测试结论：{conclusion}")
     lines.append("=" * 50)
-    logger.info("\n".join(lines))
+    # 逐行记录统计结果，让每一行都带有时间、线程和代码位置。
+    for line in lines:
+        logger.info(line)

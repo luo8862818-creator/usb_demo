@@ -1,6 +1,8 @@
 import queue
 import time
 
+from utils.logger import logger
+
 
 def test_message_queue():
 
@@ -18,10 +20,10 @@ def test_message_queue():
     message = messages.get(timeout=3)
 
     time.sleep(4)
-    print(f"收到消息：{message}")
+    logger.info(f"收到消息：{message}")
 
     # 4. 断言
     assert message == "设备 A"
 
     # 5. 查看剩余消息数量
-    print(f"剩余消息数量：{messages.qsize()}")
+    logger.info(f"剩余消息数量：{messages.qsize()}")

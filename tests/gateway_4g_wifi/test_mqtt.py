@@ -35,7 +35,7 @@ class TestMqtt:
         assert self.client.is_connected()
 
     def test_subscribe(self, mqtt_topic):
-        print(f"测试主题：{mqtt_topic}")
+        logger.info(f"测试主题：{mqtt_topic}")
 
         assert mqtt_topic is not None
 
@@ -43,7 +43,7 @@ class TestMqtt:
         assert self.client.is_connected()
 
     def test_mqtt_port(self, mqtt_port):
-        print(f"当前测试端口：{mqtt_port}")
+        logger.info(f"当前测试端口：{mqtt_port}")
 
         assert mqtt_port > 0
 
@@ -86,7 +86,7 @@ class TestBroadcast:
 
             assert result == 0, "MQTT 订阅请求失败"
 
-            print(f"\n开始监听：{topic}")
+            logger.info(f"开始监听：{topic}")
 
             # 5. 等待目标设备数据
             deadline = time.monotonic() + 30
@@ -115,7 +115,7 @@ class TestBroadcast:
                     matched_devices.extend(devices)
 
                     for device in devices:
-                        print(
+                        logger.info(
                             f"收到目标设备：{device['mac']}"
                         )
 
@@ -139,7 +139,7 @@ class TestBroadcast:
                     f"未收到目标设备广播：{mac}"
                 )
 
-            print("\n两个目标设备均已收到广播")
+            logger.info("两个目标设备均已收到广播")
 
         finally:
             # 8. 恢复原来的回调
@@ -160,7 +160,7 @@ class TestMqttQueue:
 
         assert result == 0, "MQTT 订阅失败"
 
-        print(f"\n开始监听：{topic}")
+        logger.info(f"开始监听：{topic}")
 
         # 2. 等待 MQTT 消息
         try:
@@ -172,9 +172,10 @@ class TestMqttQueue:
             assert False, "30秒内没有收到 MQTT 消息"
 
         # 3. 打印收到的消息
-        print(f"\n收到 Topic：{message['topic']}")
+        logger.info(f"收到 Topic：{message['topic']}")
 
-        print(f"收到 Payload：{message['payload']}")
+        # 仅记录解码后的长度，避免将敏感配置写入日志文件。
+        logger.info(f"Payload 长度：{len(message['payload'])} 个字符")
 
         # 4. 解析 JSON
         data = json.loads(message["payload"])
@@ -184,7 +185,7 @@ class TestMqttQueue:
 
         assert isinstance(data["device"], list)
 
-        print("\nMQTT 消息接收成功")
+        logger.info("MQTT 消息接收成功")
 
     def test_receive_target_devices(self, mqtt_client, mqtt_messages):
 
@@ -213,7 +214,7 @@ class TestMqttQueue:
         )
 
         assert result is True
-        print(f"\n开始监听：{topic}")
+        logger.info(f"开始监听：{topic}")
 
         # 5. 记录已经收到的设备
         received_macs = set()
@@ -247,11 +248,11 @@ class TestMqttQueue:
 
                 received_macs.add(mac)
 
-                print(f"收到目标设备：{mac}")
+                logger.info(f"收到目标设备：{mac}")
 
             # 10. 判断目标设备是否全部收到
             if set(target_macs).issubset(received_macs):
-                print("\n所有目标设备均已收到广播")
+                logger.info("所有目标设备均已收到广播")
 
                 break
 
@@ -295,7 +296,7 @@ class TestMqttMultiTopic:
                 timeout=10
             )
 
-        print("\n开始监听三个 MQTT 主题，监听 30 秒...\n")
+        logger.info("开始监听三个 MQTT 主题，监听 30 秒...")
 
         # 4. 设置监听时间
         deadline = time.monotonic() + 30
@@ -323,25 +324,26 @@ class TestMqttMultiTopic:
 
                     message_counts[topic] += 1
 
-                    print("=" * 60)
+                    logger.info("=" * 60)
 
-                    print(f"收到 Topic：{topic}")
+                    logger.info(f"收到 Topic：{topic}")
 
-                    print(f"Payload：{message['payload']}")
+                    # 仅记录解码后的长度，避免将敏感配置写入日志文件。
+                    logger.info(f"Payload 长度：{len(message['payload'])} 个字符")
 
-                    print(f"接收时间：{message['received_at']}")
+                    logger.info(f"接收时间：{message['received_at']}")
 
             time.sleep(0.05)
 
         # 7. 输出统计结果
-        print("\n========== 监听统计 ==========")
+        logger.info("========== 监听统计 ==========")
 
         for topic, count in message_counts.items():
-            print(f"{topic}")
+            logger.info(f"{topic}")
 
-            print(f"收到消息数量：{count}")
+            logger.info(f"收到消息数量：{count}")
 
-            print("-" * 50)
+            logger.info("-" * 50)
 
 
 class TestMqttWildcard:
@@ -368,7 +370,7 @@ class TestMqttWildcard:
 
         assert result is True
 
-        print(f"\n开始监听：{topic}")
+        logger.info(f"开始监听：{topic}")
 
         # 4. 监听30秒
         deadline = time.monotonic() + 30
@@ -389,13 +391,14 @@ class TestMqttWildcard:
 
             received_count += 1
 
-            print("\n" + "=" * 60)
+            logger.info("=" * 60)
 
-            print(f"实际 Topic：{message['topic']}")
+            logger.info(f"实际 Topic：{message['topic']}")
 
-            print(f"Payload：{message['payload']}")
+            # 仅记录解码后的长度，避免将敏感配置写入日志文件。
+            logger.info(f"Payload 长度：{len(message['payload'])} 个字符")
 
-        print(f"\n总共收到：{received_count} 条消息")
+        logger.info(f"总共收到：{received_count} 条消息")
 
 
 class TestMqttMultiDevice:

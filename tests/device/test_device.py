@@ -3,6 +3,7 @@ import json
 import pytest
 
 from utils.device import check_rssi, check_battery, filter_devices
+from utils.logger import logger
 
 
 class TestDevice:
@@ -95,10 +96,10 @@ class TestBroadcast:
             TARGET_MAC
         )
 
-        print(f"匹配设备数量：{len(result)}")
+        logger.info(f"匹配设备数量：{len(result)}")
 
         for device in result:
-            print(f"设备 MAC：{device['mac']}")
+            logger.info(f"设备 MAC：{device['mac']}")
 
         assert len(result) == 2
 
