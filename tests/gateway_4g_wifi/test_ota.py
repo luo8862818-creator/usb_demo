@@ -11,7 +11,7 @@ from utils.ota import OtaParser, OtaMonitor, OtaState
 
 
 class TestOta:
-    CONFIG = load_yaml("devices.yaml")["ota"]
+    CONFIG = load_yaml("gateway_4g_wifi/devices.yaml")["ota"]
 
     def test_build_ota_payload(self):
         gateway = self.CONFIG["gateway"]
@@ -333,7 +333,7 @@ class TestOtaProgress:
 
 
 class TestOtaFailure:
-    CONFIG = load_yaml("devices.yaml")["ota"]
+    CONFIG = load_yaml("gateway_4g_wifi/devices.yaml")["ota"]
 
     def test_download_failed(self):
 

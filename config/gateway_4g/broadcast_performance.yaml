@@ -1,0 +1,32 @@
+# 开启后会向 broadcast.yaml 中的真实上行主题发布模拟数据。
+enabled: true
+device_count: 200
+# 每 5 台中插入 1 台白名单外设备，轮流使用以下前缀。设为 0 恢复原样本。
+# 仅用于 MQTT 回环，不能用于判定网关蓝牙过滤是否生效。
+extra_prefix_interval: 5
+extra_prefixes: ["45:61", "c4:df"]
+frequency_hz: 3
+duration_seconds: 600
+batch_size: 20
+report_seconds: 10
+drain_seconds: 5
+subscribe_timeout: 10
+max_loss_percent: 0
+min_rate_percent: 99
+rssi_min: -80
+rssi_max: -55
+
+# 使用已采集的广播样本，adv 原样复用，不改写厂商数据。
+samples:
+  - prefix: "c4:d1"
+    adv: "02010605095253303114FF56530002D8CDCD4BA98FDD43008C9B0040114F"
+  - prefix: "48:52"
+    adv: "02010605095343303203033E1810FF5653010200021B00A6A92B480025A7"
+  - prefix: "c4:d1"
+    adv: "0201060509534D303215FF565301031406FFFF1520166442333D0BFF7344FF"
+  - prefix: "48:52"
+    adv: "0201061AFF4C0002154F21C949BFA04FBC90741D65AA3845C400010001C5"
+  - prefix: "c4:d1"
+    adv: "0201060509534D303215FF565301031A0600002C20366440494110FFB432FF"
+  - prefix: "c4:d1"
+    adv: "0201060509534D303215FF56530103190600000B201646412341FFFFFFFFFF"

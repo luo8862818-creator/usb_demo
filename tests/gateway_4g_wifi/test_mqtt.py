@@ -14,9 +14,9 @@ from utils.mqtt_client import subscribe_and_wait, get_topic_queue, publish_messa
 from utils.mqtt_listener import wait_message, clear_queue
 from utils.statistics import get_statistics, calculate_intervals, find_abnormal_intervals
 
-SCENARIOS = load_yaml("devices.yaml")["mqtt_scenarios"]
+SCENARIOS = load_yaml("gateway_4g_wifi/devices.yaml")["mqtt_scenarios"]
 
-GATEWAYS = load_yaml("devices.yaml")["gateways"]
+GATEWAYS = load_yaml("gateway_4g_wifi/devices.yaml")["gateways"]
 
 
 ACTIONS = [
@@ -399,13 +399,13 @@ class TestMqttWildcard:
 
 
 class TestMqttMultiDevice:
-    DEVICE_CONFIG = load_yaml("devices.yaml")
+    DEVICE_CONFIG = load_yaml("gateway_4g_wifi/devices.yaml")
 
     TARGET_MACS = DEVICE_CONFIG["broadcast"]["target_macs"]
 
     def test_receive_multiple_devices(self, mqtt_client):
 
-        config = load_yaml("devices.yaml")
+        config = load_yaml("gateway_4g_wifi/devices.yaml")
 
         logger.info(f'config = {config}')
         broadcast_config = config["broadcast"]
@@ -531,7 +531,7 @@ class TestMqttScenarios:
 # 重置网关
 class TestGatewayCommand:
 
-    CONFIG = load_yaml("devices.yaml")["reboot"]
+    CONFIG = load_yaml("gateway_4g_wifi/devices.yaml")["reboot"]
 
     @pytest.mark.parametrize(
         "action",
@@ -902,7 +902,7 @@ class TestBroadcastStatistics:
 
 class TestBroadcastStability:
 
-    CONFIG = load_yaml("devices.yaml")["broadcast_stability"]
+    CONFIG = load_yaml("gateway_4g_wifi/devices.yaml")["broadcast_stability"]
 
     def test_broadcast_stability(self, mqtt_client):
 

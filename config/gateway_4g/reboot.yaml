@@ -1,0 +1,10 @@
+downlink: "VS/DOWNLINK/GE/REBOOT/{usbmac}"
+response: "VS/UPLINK/GE/REBOOT/RSP/{usbmac}"
+timeout: 15
+recovery_timeout: 120
+delay_seconds:
+  reboot: 1.5
+  reset_all: 2.5
+
+# 默认执行恢复出厂，会清空网关配置。需要保留配置时设为 false。
+enable_reset_all: true
