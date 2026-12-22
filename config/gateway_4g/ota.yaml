@@ -24,7 +24,7 @@ targets:
     service_uuid: "01102ec78a0e7390e111c20860270000"
     write_uuid: "01002ec78a0e7390e111c20860270000"
     notify_uuid: "02002ec78a0e7390e111c20860270000"
-    url: "http://120.24.27.76:8895/sleeping-bag/version/download/VS-GE03-03/VS-BM0X-01_V1.0.25.bin"
+    url: "http://120.24.27.76:8895/sleeping-bag/version/download/VS-GE03-03/VS-BM0X-01_V1.0.24.bin"
 
   SC02:
     enabled: true

@@ -1,0 +1,14 @@
+# 仅单独选中一个用例时执行。沿用 ota.yaml 的网关、单台 SM02 和固件，升级后不回滚。
+interrupt_percent: 20  # 1~99，目标 SM02 的 transferPercent 首次达到或超过阈值时仅重启一次
+broadcast_timeout: 120  # 升级前、确认静默后分别等待广播的上限（秒，正数）
+# 以下仅用于 reboot。回执成功后必须在规定时间内观察到完整静默窗口，否则不重发 OTA。
+silence_timeout: 30  # 秒，不能小于静默时长
+silence_duration: 3  # 秒，正数，任一有效网关广播都会重新计时
+required_broadcast_count: 3  # 正整数，恢复后连续包含目标 MAC 和非空 adv 的网关消息数
+# 继电器用例暂缓，reboot 不读取以下参数。
+relay:
+  off_seconds: 5  # 断电命令成功后保持的秒数，随后恢复供电一次
+  timeout: 10  # 单条继电器命令超时（秒），退出码 0 表示操作成功
+  # 仅断电用例需要。按 [程序路径, 参数1, 参数2] 填写现有网关继电器命令。
+  off: []
+  on: []
