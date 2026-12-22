@@ -18,8 +18,11 @@ broadcast:
     max_silence: 3.0         # 覆盖首包等待、中途断流、末尾静默
     min_packets: 270         # 300 秒预期约 300 包，改变监听时长时同步调整
 
+  # 数量用例独立监听，单位为秒，取正数。只统计，不按设备上限或模拟数量判定。
+  count_listen_duration: 300
   device_limit: 20
 
+  # 按前缀分类，其他有效 MAC 计入总数并单独列出。
   mac_prefix:
     mattress: "C4:D1"
     clothing: "48:52"

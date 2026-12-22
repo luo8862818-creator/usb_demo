@@ -10,7 +10,7 @@ gateway:
   data_topic: "VS/UPLINK/GE/CONNECT/DATA/4851EFFFFFFF"
 
   # 网关连接任务默认超时 180 秒，额外预留 10 秒接收回执。
-  timeout: 190
+  timeout: 120
 
 waveform:
   report_count: 3  # 连续检查 3 条 MQTT 消息
