@@ -11,8 +11,8 @@ targets:
   GE:
     enabled: true
     timeout: 300  # 本用例等待网关结果的上限，单位秒
-    url: "https://120.24.27.76:8895/sleepingbag/version/download/4G_USBGW/VS_GE03_03_V1.0.1.bin"
-    version: "V1.0.1"  # 应高于当前版本，否则可能直接成功且不下载
+    url: "http://120.24.27.76:8895/sleeping-bag/version/download/VS-GE03-03/VS_GE03_03_V1.0.0.bin"
+    version: "V1.0.0"  # 应高于当前版本，否则可能直接成功且不下载
     allow_downgrade: true
 
   SM02:
@@ -24,15 +24,15 @@ targets:
     service_uuid: "01102ec78a0e7390e111c20860270000"
     write_uuid: "01002ec78a0e7390e111c20860270000"
     notify_uuid: "02002ec78a0e7390e111c20860270000"
-    url: "http://192.168.2.112:100/VS-BM0X-01_V1.0.25.bin"
+    url: "http://120.24.27.76:8895/sleeping-bag/version/download/VS-GE03-03/VS-BM0X-01_V1.0.25.bin"
 
   SC02:
-    enabled: false
-    timeout: 180
+    enabled: true
+    timeout: 300
     device:
       - mac: "4852FF000012"  # 示例标签，启用前核对
     uuid_type: "01"
     service_uuid: "FEB3"
     write_uuid: "FED7"
     notify_uuid: "FED8"
-    url: "http://120.24.27.76:8895/sleeping-bag/version/download/cd_sc/VS_ST04_01_V1.0.24.bin"
+    url: "http://120.24.27.76:8895/sleeping-bag/version/download/VS-GE03-03/VS_ST04_01_V1.0.24__adv_pack_test.bin"

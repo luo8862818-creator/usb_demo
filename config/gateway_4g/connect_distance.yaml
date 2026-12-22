@@ -1,0 +1,3 @@
+# 仅用于距离测试，网关、设备和波形格式沿用 connect.yaml。
+connect_timeout: 60  # 正数，单位秒，从每轮下发 bcgstart 起算，到期未连接就下发 bcgstop。
+retry_delay: 5  # 正数，单位秒，从发布 bcgstop 后起算，不额外等待停止回执。

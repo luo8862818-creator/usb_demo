@@ -165,6 +165,11 @@ class Test4GOta:
             state = monitor.update_result(dict(data, result=result, target=target))
             logger.info(f"{task}，{mac} 预期升级成功，实际 {state.value}，下载 {download}，透传 {transfer}")
             if result == "1":
+                # GE 可能只在 result 中上报 100%，先校验并补记，已有相同进度由监视器去重。
+                if target == "GE" and download is not None:
+                    logger.info(f"{task}，网关 {mac}，成功回执预期下载 100%，实际 {download}%")
+                    added = monitor.check_download_progress(download)
+                    logger.info(f"{task}，是否新增进度：{added}，完整下载进度历史：{monitor.download_history}")
                 history = monitor.download_history
                 assert history and history[0] == 0 and history[-1] == 100, (
                     f"{task}，缺少完整下载进度，实际 {history}，请检查是否跳过同版或低版本升级"

@@ -1,4 +1,5 @@
 import queue
+import time
 
 import pytest
 
@@ -138,9 +139,14 @@ def pytest_configure(config):
     )
 
 
+# 按用例标识独立计时，包含参数化用例的参数标识。
+_test_start_times = {}
+
+
 #pytest跑之前hook
 def pytest_runtest_logstart(nodeid, location):
 
+    _test_start_times[nodeid] = time.perf_counter()
     logger.info(f"开始执行：{nodeid}")
 
 
@@ -162,3 +168,19 @@ def pytest_runtest_logreport(report):
         elif report.skipped:
 
             logger.warning(f"测试跳过：{report.nodeid}")
+
+    # 即使在 setup 阶段跳过或失败，也等 teardown 结束后再统计完整耗时。
+    elif report.when == "teardown":
+        started_at = _test_start_times.pop(report.nodeid, None)
+        if started_at is None:
+            logger.warning(f"未找到用例开始时间，跳过耗时统计：{report.nodeid}")
+            return
+
+        # 先统一舍入到百分之一秒，再拆分时分秒，确保进位后两种显示一致。
+        total_ticks = round((time.perf_counter() - started_at) * 100)
+        hours, remainder = divmod(total_ticks, 360000)
+        minutes, seconds_ticks = divmod(remainder, 6000)
+        logger.info(
+            f"执行耗时：{total_ticks / 100:.2f} 秒"
+            f"（{hours:02d}时{minutes:02d}分{seconds_ticks / 100:05.2f}秒），用例：{report.nodeid}"
+        )
