@@ -1,0 +1,24 @@
+# 仅供 test_gatt.py 使用。错误 UUID 只修改本轮指令，不写回设备配置或 YAML。
+gatt:
+  waveform:
+    enabled: true  # SM02 基准采集，每个启用的反例结束后再按原配置采集一次
+    listen_seconds: 60  # 正数，错误 UUID 连接成功回执后完整监听秒数
+    log_interval: 10  # 正数，监听期间输出累计包数和有效帧数的间隔（秒）
+    disconnect_wait: 10  # 正数，停止成功后确认不再上报的秒数
+  ota:
+    # 仅限单独运行本文件或其 OTA 用例。还须开启 ota.yaml 的 SC02。
+    # 先核对单台标签 MAC、固件和重复升级能力。默认关闭，开启后最多下发
+    # 三次错误 UUID 和一次正确 UUID，均可能实际刷写，升级后不回滚。
+    enabled: true
+    target: SC02  # 仅支持 SC02，不升级床垫和网关
+    timeout: 300  # 每个任务的总超时（秒，正数），超时停止后续刷写
+    task_interval_seconds: 10  # 非负整数秒，确认成功或失败后再等此时长下发下一任务，0 表示不等待
+  # true 启用对应单项反例，false 在报告中标记跳过
+  invalid_uuid:
+    service_uuid: true
+    write_uuid: true
+    notify_uuid: true
+  report:
+    show_detail: true  # 输出逐项任务、UUID、耗时及实测数据
+    show_summary: true  # 输出分组统计及通过率
+    show_bug_list: true  # 集中列出违反对照预期的项目
