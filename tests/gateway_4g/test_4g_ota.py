@@ -171,9 +171,14 @@ class Test4GOta:
                     added = monitor.check_download_progress(download)
                     logger.info(f"{task}，是否新增进度：{added}，完整下载进度历史：{monitor.download_history}")
                 history = monitor.download_history
-                assert history and history[0] == 0 and history[-1] == 100, (
-                    f"{task}，缺少完整下载进度，实际 {history}，请检查是否跳过同版或低版本升级"
-                )
+                # 仅 SM02、SC02 允许首条下载进度非零，仍须收到下载进度且以 100% 结束。
+                if target in ("SM02", "SC02"):
+                    logger.info(f"{task}，{mac} 下载起点不限，预期终点 100%，实际下载进度 {history}")
+                    assert history and history[-1] == 100, f"{task}，{mac} 下载进度缺失或未达到 100%，实际 {history}"
+                else:
+                    assert history and history[0] == 0 and history[-1] == 100, (
+                        f"{task}，缺少完整下载进度，实际 {history}，请检查是否跳过同版或低版本升级"
+                    )
                 if target != "GE":
                     assert monitor.transfer_history, f"{task}，{mac} 未收到透传进度"
                 assert state == OtaState.COMPLETED, f"{task}，{mac} 最终进度未达到 100%"

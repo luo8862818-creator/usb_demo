@@ -6,16 +6,21 @@ restore_original: false  # 成功或失败后均尝试恢复原值，false 保�
 # 目标值与网关当前值相同时跳过该字段，不写入、不重启，继续测试其他字段。
 # 至少保留一个字段。调整过滤条件时需保证现场仍有设备能上报广播。
 values:
-  #scan_report_time: 1        # 广播上报周期，单位为秒
+  scan_report_time: 1       # 广播上报周期，单位为秒
   #filter_rssi: 100             # 对应 RSSI ≥ -85 dBm
   #sm02_filter_mask: ["C4D1"]  # 床垫 MAC 前缀
   #sc02_filter_mask: ["4852"]  # 标签 MAC 前缀
   #sm02_filter_mask: [ "C4D1", "C4D2", "C4D3", "C4D4", "C4D5", "C4D6", "C4D7", "C4D8", "C4D9", "C4DA" ]
   #sc02_filter_mask: [ "4851", "4852", "4853", "4854", "4855", "4856", "4857", "4858", "4859", "4552" ]
+#  sm02_filter_mask: [ "A", "B", "C", "D", "E", "F"]
+#  sm02_filter_mask: ["C", "D", "E", "F"]
+#  sm02_filter_mask: []
+#  sc02_filter_mask: ["C","D","E","F"]
+
   #env_report_interval: 8    # 温湿度上报间隔，单位为秒
   #env_report_enable: 0        # 1 开启，0 关闭
   #net_log_enable: 1           # 1 开启，0 关闭
   #net_log_level: debug        # 回读等级映射沿用 parameters.yaml
   # conn_queue_timeout: 180     # 连接任务超时，单位为秒
-  auto_reset_time: "12"       # 定时重启小时，保留引号
+  #auto_reset_time: "12"       # 定时重启小时，保留引号
   #auto_reboot_enable: 1       # 1 开启，0 关闭

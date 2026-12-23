@@ -11,3 +11,7 @@ __pycache__/
 .idea
 
 logs
+
+
+config/gateway_4g/文档/gateway_mqtt.local.txt
+config/gateway_4g/文档/mqtt_logs/
