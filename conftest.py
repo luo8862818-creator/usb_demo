@@ -7,6 +7,9 @@ from config_loader import load_mqtt_config
 from utils.logger import LOG_DATE_FORMAT, LOG_FORMAT, logger
 from utils.mqtt_client import connect_mqtt
 
+# 所有产品统一从公共插件生成 Allure 报告。
+pytest_plugins = ["utils.allure_report"]
+
 
 @pytest.fixture(scope="class")
 def mqtt_client():

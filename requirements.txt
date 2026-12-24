@@ -1,3 +1,6 @@
+# -*- coding: utf-8 -*-
 pytest
 paho-mqtt
 PyYAML
+# 记录所有产品的测试结果，配合 reports/tools 中的 Allure 2 生成单文件报告。
+allure-pytest>=2.15.2,<3

@@ -8,7 +8,7 @@ gateway:
 broadcast:
   timing:
     # 时间单位为秒。以下验收阈值为初始建议值，按产品验收标准调整。
-    listen_duration: 3600
+    listen_duration: 100
     target_interval: 1.0
     min_interval: 0.95
     max_interval: 1.05
